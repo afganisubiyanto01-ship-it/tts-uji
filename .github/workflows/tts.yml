@@ -11,6 +11,11 @@ jobs:
           df -h /; free -g; nproc
           sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc ~/.ghcup
           sudo apt-get update -qq && sudo apt-get install -y -qq build-essential cmake ffmpeg
+      - name: Reference Indonesia
+        run: |
+          pip install -q --no-cache-dir edge-tts
+          edge-tts --voice id-ID-GadisNeural --text "Selamat pagi, kami dari tim layanan pelanggan. Alat berat kami siap membantu pekerjaan proyek Anda dengan operator berpengalaman dan bahan bakar termasuk. Silakan hubungi kami untuk informasi harga dan ketersediaan unit hari ini." --write-media ref.mp3
+          ffmpeg -y -i ref.mp3 -ar 44100 -ac 1 ref.wav
       - name: Fish s2.cpp GGUF
         run: |
           git clone --depth 1 --recurse-submodules https://github.com/rodrigomatta/s2.cpp.git
@@ -19,7 +24,7 @@ jobs:
           cmake --build build -j $(nproc)
           curl -L -o s2-pro-q6_k.gguf "https://huggingface.co/rodrigomt/s2-pro-gguf/resolve/main/s2-pro-q6_k.gguf"
           curl -L -o tokenizer.json "https://huggingface.co/rodrigomt/s2-pro-gguf/resolve/main/tokenizer.json"
-          ./build/s2 --model s2-pro-q6_k.gguf --tokenizer tokenizer.json --text "Halo, terima kasih sudah menghubungi BRATASENA JAYA ABADI. Untuk cuci kanal, kami sarankan PC lima puluh lima, biayanya tiga ratus tujuh puluh lima ribu rupiah per jam, sudah termasuk operator dan bahan bakar." --codec-cpu --output ../fish-gguf.wav
+          ./build/s2 --model s2-pro-q6_k.gguf --tokenizer tokenizer.json --text "Halo, terima kasih sudah menghubungi BRATASENA JAYA ABADI. Untuk cuci kanal, kami sarankan PC lima puluh lima, biayanya tiga ratus tujuh puluh lima ribu rupiah per jam, sudah termasuk operator dan bahan bakar." --codec-cpu --reference-audio ../ref.wav --reference-text "Selamat pagi, kami dari tim layanan pelanggan. Alat berat kami siap membantu pekerjaan proyek Anda dengan operator berpengalaman dan bahan bakar termasuk. Silakan hubungi kami untuk informasi harga dan ketersediaan unit hari ini." --output ../fish-gguf.wav
           cd .. && ls -lh *.wav
       - uses: actions/upload-artifact@v4
         if: always()
