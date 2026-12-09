@@ -1,0 +1,28 @@
+name: fish-tts
+on: workflow_dispatch
+jobs:
+  fish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bersih-bersih disk
+        run: |
+          df -h /; free -g; nproc
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc ~/.ghcup
+          sudo apt-get update -qq && sudo apt-get install -y -qq build-essential cmake ffmpeg
+      - name: Fish s2.cpp GGUF
+        run: |
+          git clone --depth 1 --recurse-submodules https://github.com/rodrigomatta/s2.cpp.git
+          cd s2.cpp
+          cmake -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build -j $(nproc)
+          curl -L -o s2-pro-q6_k.gguf "https://huggingface.co/rodrigomt/s2-pro-gguf/resolve/main/s2-pro-q6_k.gguf"
+          curl -L -o tokenizer.json "https://huggingface.co/rodrigomt/s2-pro-gguf/resolve/main/tokenizer.json"
+          ./build/s2 --model s2-pro-q6_k.gguf --tokenizer tokenizer.json --text "Halo, terima kasih sudah menghubungi BRATASENA JAYA ABADI. Untuk cuci kanal, kami sarankan PC lima puluh lima, biayanya tiga ratus tujuh puluh lima ribu rupiah per jam, sudah termasuk operator dan bahan bakar." --codec-cpu --output ../fish-gguf.wav
+          cd .. && ls -lh *.wav
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fish-hasil
+          path: "*.wav"
